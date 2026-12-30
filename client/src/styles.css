@@ -157,6 +157,8 @@
 
   .top > .brand {
     margin-right: 0;
+    position: relative;
+    top: -6px;
   }
 
   .top nav {
