@@ -3,6 +3,7 @@ import {Routes,Route,Link,useNavigate,useLocation,useParams,Navigate} from 'reac
 import {ShoppingBag,ArrowUpRight,MapPin,Clock,Phone,Plus,Minus,ArrowLeft,ChefHat,PackageCheck,Search,CheckCircle2,Utensils,Flame} from 'lucide-react';
 import menus from './menus.js';
 
+
 const AREAS=[['Nagal Nagar',20,20],['RM Colony',25,25],['Bharathiar Salai',25,25],['Palani Road',30,30],['Kodai Road',30,30],['Begambur',35,35],['Trichy Road',35,35],['Bye Pass Road',40,40]];
 const CATEGORIES=['All','Dosa','Sweets','Curries','Biryani','Coffee','Seafood','Chutneys','Snacks'];
 const KITCHEN_DATA=[
@@ -40,8 +41,15 @@ function App(){const [kitchens,setKitchens]=useState(INITIAL),[cart,setCart]=use
  const add=(dish,kitchen)=>{if(!localStorage.getItem('ilaivo-token')){sessionStorage.setItem('ilaivo-pending-add',JSON.stringify({dish,kitchen}));navigate('/login',{state:{from:loc.pathname}});return}setCart(old=>{const found=old.find(x=>x.id===dish.id);if(old.length&&old[0].kitchenId!==kitchen.id){if(!confirm('Ilaivo accepts one kitchen per order. Clear your current bag and add this dish from '+kitchen.name+'?'))return old;return [{...dish,qty:1,kitchenId:kitchen.id,kitchenName:kitchen.name}]}return found?old.map(x=>x.id===dish.id?{...x,qty:x.qty+1}:x):[...old,{...dish,qty:1,kitchenId:kitchen.id,kitchenName:kitchen.name}]})};
  const change=(id,delta)=>setCart(old=>old.map(x=>x.id===id?{...x,qty:x.qty+delta}:x).filter(x=>x.qty>0));
  const clear=()=>setCart([]);
- return <><header className="top"><Link to="/" className="brand">ilaivo<span>.</span></Link><nav><a href="/#kitchens">Kitchens</a><a href="/#cuisines">Cuisines</a><a href="/#reviews">Reviews</a><Link to="/track">Track order</Link></nav>{account?<div className="account-nav"><Link to="/account">Hi, {account.name.split(' ')[0]}</Link><button type="button" onClick={logout}>Logout</button></div>:<div className="auth-nav"><Link to="/login">Log in</Link><Link className="signup-nav" to="/signup">Sign up</Link></div>}<button className="bag" onClick={()=>navigate('/bag')}><ShoppingBag size={17}/> Bag <b>{count}</b></button></header>
- <Routes><Route path="/login" element={<AuthPage mode="login" onAuthenticated={onAuthenticated}/>}/><Route path="/signup" element={<AuthPage mode="signup" onAuthenticated={onAuthenticated}/>}/><Route path="/forgot-password" element={<ForgotPassword/>}/><Route path="/reset-password" element={<ResetPassword/>}/><Route path="/account" element={<AccountPage account={account} setAccount={setAccount} logout={logout}/>}/><Route path="/" element={<Home account={account} kitchens={kitchens} category={category} setCategory={setCategory} query={query} setQuery={setQuery} add={add} count={count}/>}/><Route path="/kitchen/:id" element={<KitchenMenu kitchens={kitchens} add={add}/>}/><Route path="/bag" element={<RequireAuth account={account}><Bag cart={cart} change={change} subtotal={subtotal} clear={clear} navigate={navigate}/></RequireAuth>}/><Route path="/checkout" element={<RequireAuth account={account}><Checkout cart={cart} subtotal={subtotal} clear={clear}/></RequireAuth>}/><Route path="/track" element={<Track/>}/><Route path="/kitchen" element={<KitchenAdmin kitchens={kitchens} setKitchens={setKitchens}/>}/><Route path="*" element={<Home account={account} kitchens={kitchens} category={category} setCategory={setCategory} query={query} setQuery={setQuery} add={add} count={count}/>}/></Routes>
+ return <><header className="top"><Link to="/" className="brand">ilaivo<span>.</span></Link><nav><a href="/#kitchens">Kitchens</a><a href="/#cuisines">Cuisines</a><a href="/#reviews">Reviews</a><Link to="/track">Track order</Link><Link to="/my-orders">My Orders</Link></nav>{account?<div className="account-nav"><Link to="/account">Hi, {account.name.split(' ')[0]}</Link><button type="button" onClick={logout}>Logout</button></div>:<div className="auth-nav"><Link to="/login">Log in</Link><Link className="signup-nav" to="/signup">Sign up</Link></div>}<button className="bag" onClick={()=>navigate('/bag')}><ShoppingBag size={17}/> Bag <b>{count}</b></button></header>
+ <Routes><Route path="/login" element={<AuthPage mode="login" onAuthenticated={onAuthenticated}/>}/><Route path="/signup" element={<AuthPage mode="signup" onAuthenticated={onAuthenticated}/>}/><Route path="/forgot-password" element={<ForgotPassword/>}/><Route path="/reset-password" element={<ResetPassword/>}/><Route path="/account" element={<AccountPage account={account} setAccount={setAccount} logout={logout}/>}/><Route
+  path="/my-orders"
+  element={
+    <RequireAuth account={account}>
+      <MyOrdersPage />
+    </RequireAuth>
+  }
+/><Route path="/" element={<Home account={account} kitchens={kitchens} category={category} setCategory={setCategory} query={query} setQuery={setQuery} add={add} count={count}/>}/><Route path="/kitchen/:id" element={<KitchenMenu kitchens={kitchens} add={add}/>}/><Route path="/bag" element={<RequireAuth account={account}><Bag cart={cart} change={change} subtotal={subtotal} clear={clear} navigate={navigate}/></RequireAuth>}/><Route path="/checkout" element={<RequireAuth account={account}><Checkout cart={cart} subtotal={subtotal} clear={clear}/></RequireAuth>}/><Route path="/track" element={<Track/>}/><Route path="/kitchen" element={<KitchenAdmin kitchens={kitchens} setKitchens={setKitchens}/>}/><Route path="*" element={<Home account={account} kitchens={kitchens} category={category} setCategory={setCategory} query={query} setQuery={setQuery} add={add} count={count}/>}/></Routes>
  <Footer/>
  </>}
 function RequireAuth({account,children}){const loc=useLocation();if(!account||!localStorage.getItem('ilaivo-token'))return <Navigate to="/login" replace state={{from:loc.pathname+loc.search}}/>;return children}
@@ -49,12 +57,298 @@ function RequireAuth({account,children}){const loc=useLocation();if(!account||!l
 function ForgotPassword(){const [email,setEmail]=useState(''),[message,setMessage]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false);async function submit(e){e.preventDefault();setBusy(true);setError('');setMessage('');try{const r=await fetch('/api/auth/password-reset/request',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email})});const d=await r.json();if(!r.ok)throw Error(d.error?.message||'Could not request reset');setMessage(d.data?.message||'If the account exists, reset instructions will be sent.')}catch(e){setError(e.message)}finally{setBusy(false)}}return <main className="auth-page"><section className="auth-card"><div className="eyebrow">ACCOUNT RECOVERY</div><h1>Forgot password<span>.</span></h1><p>Enter your customer account email. If the account exists, reset instructions will be sent.</p><form onSubmit={submit}><label>Email address<input type="email" value={email} onChange={e=>setEmail(e.target.value)} required autoComplete="email"/></label>{error&&<p className="auth-error" role="alert">{error}</p>}{message&&<p className="success" role="status">{message}</p>}<button className="primary full" disabled={busy}>{busy?'Sending…':'Send reset link'}</button></form><Link className="auth-back" to="/login">Back to login</Link></section></main>}
 function ResetPassword(){const token=new URLSearchParams(window.location.search).get('token')||'';const [password,setPassword]=useState(''),[confirm,setConfirm]=useState(''),[message,setMessage]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false);async function submit(e){e.preventDefault();setError('');setMessage('');if(password!==confirm){setError('Passwords do not match.');return}setBusy(true);try{const r=await fetch('/api/auth/password-reset/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token,password})});const d=await r.json();if(!r.ok)throw Error(d.error?.message||'Could not reset password');setMessage('Password updated. You can now log in.')}catch(e){setError(e.message)}finally{setBusy(false)}}return <main className="auth-page"><section className="auth-card"><div className="eyebrow">ACCOUNT RECOVERY</div><h1>Reset password<span>.</span></h1>{!token?<p className="auth-error">This reset link is missing or invalid. Request a new link.</p>:<form onSubmit={submit}><label>New password<input type="password" value={password} onChange={e=>setPassword(e.target.value)} minLength="10" maxLength="128" required autoComplete="new-password"/></label><label>Confirm password<input type="password" value={confirm} onChange={e=>setConfirm(e.target.value)} minLength="10" maxLength="128" required autoComplete="new-password"/></label>{error&&<p className="auth-error" role="alert">{error}</p>}{message&&<p className="success" role="status">{message}</p>}<button className="primary full" disabled={busy}>{busy?'Updating…':'Update password'}</button></form>}<Link className="auth-back" to="/login">Back to login</Link></section></main>}
 
+function MyOrdersPage() {
+  const navigate = useNavigate();
+  const [orders, setOrders] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [lastUpdated, setLastUpdated] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+
+    const token = localStorage.getItem('ilaivo-token');
+
+    if (!token) {
+      navigate('/login', {
+        replace: true,
+        state: { from: '/my-orders' }
+      });
+      return () => {
+        active = false;
+      };
+    }
+
+    async function fetchOrders() {
+      try {
+        const response = await fetch('/api/orders/mine', {
+          headers: {
+            Authorization: `Bearer ${token}`
+          }
+        });
+
+        const result = await response.json();
+
+        if (response.status === 401) {
+          localStorage.removeItem('ilaivo-token');
+          localStorage.removeItem('ilaivo-user');
+
+          if (active) {
+            navigate('/login', {
+              replace: true,
+              state: { from: '/my-orders' }
+            });
+          }
+          return;
+        }
+
+        if (!response.ok || !result.ok) {
+          throw new Error(
+            result.error?.message || 'Unable to load your orders.'
+          );
+        }
+
+        if (active) {
+          setOrders(Array.isArray(result.data) ? result.data : []);
+          setError('');
+          setLastUpdated(new Date());
+        }
+      } catch (err) {
+        if (active) {
+          setError(err.message || 'Could not connect to the server.');
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+
+    fetchOrders();
+
+    const timer = setInterval(fetchOrders, 15000);
+
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [navigate, refreshKey]);
+
+  const progressSteps = [
+    'Received',
+    'Accepted',
+    'Preparing',
+    'Ready for pickup',
+    'Out for delivery',
+    'Delivered'
+  ];
+
+  const formatDate = (date) => {
+    if (!date) return 'Date unavailable';
+
+    return new Date(date).toLocaleString('en-IN', {
+      dateStyle: 'medium',
+      timeStyle: 'short'
+    });
+  };
+
+  const formatMoney = (amount) =>
+    `₹${Number(amount || 0).toLocaleString('en-IN')}`;
+
+  return (
+    <main className="my-orders-page">
+      <div className="my-orders-heading">
+        <div>
+          <span className="eyebrow">YOUR ILAIVO ACCOUNT</span>
+          <h1>My Orders<span>.</span></h1>
+          <p>Every order, every update, all in one place.</p>
+        </div>
+
+        <button
+          type="button"
+          className="my-orders-refresh"
+          onClick={() => {
+            setLoading(true);
+            setRefreshKey(value => value + 1);
+          }}
+        >
+          ↻ Refresh
+        </button>
+      </div>
+
+      <div className="my-orders-summary">
+        <div>
+          <span>Total orders</span>
+          <strong>{orders.length}</strong>
+        </div>
+        <div>
+          <span>In progress</span>
+          <strong>
+            {orders.filter(o =>
+              !['Delivered', 'Cancelled'].includes(o.status)
+            ).length}
+          </strong>
+        </div>
+        <div>
+          <span>Delivered</span>
+          <strong>
+            {orders.filter(o => o.status === 'Delivered').length}
+          </strong>
+        </div>
+      </div>
+
+      {lastUpdated && (
+        <p className="orders-last-updated">
+          Last updated: {lastUpdated.toLocaleTimeString('en-IN')}
+          {' · Automatically refreshes every 15 seconds'}
+        </p>
+      )}
+
+      {loading && (
+        <div className="my-orders-message">
+          Loading your orders...
+        </div>
+      )}
+
+      {error && (
+        <div className="my-orders-error" role="alert">
+          {error}
+          <button
+            type="button"
+            onClick={() => {
+              setLoading(true);
+              setRefreshKey(value => value + 1);
+            }}
+          >
+            Try again
+          </button>
+        </div>
+      )}
+
+      {!loading && !error && orders.length === 0 && (
+        <div className="my-orders-empty">
+          <div className="my-orders-empty-icon">🛍️</div>
+          <h2>No orders yet</h2>
+          <p>
+            Your orders will appear here after you place your first order.
+          </p>
+          <Link to="/#kitchens" className="primary">
+            Explore kitchens
+          </Link>
+        </div>
+      )}
+
+      {!loading && !error && (
+        <div className="my-orders-list">
+          {orders.map(order => {
+            const currentStep = progressSteps.indexOf(order.status);
+            const cancelled = order.status === 'Cancelled';
+
+            return (
+              <article className="my-order-card" key={order.code}>
+                <div className="my-order-top">
+                  <div>
+                    <span className="order-label">ORDER NUMBER</span>
+                    <h2>#{order.code}</h2>
+                    <p>{formatDate(order.createdAt)}</p>
+                  </div>
+
+                  <span className={`my-order-status ${
+                    order.status === 'Delivered'
+                      ? 'delivered'
+                      : cancelled
+                        ? 'cancelled'
+                        : 'active'
+                  }`}>
+                    {order.status}
+                  </span>
+                </div>
+
+                <div className="my-order-items">
+                  <h3>Ordered items</h3>
+
+                  {(order.items || []).map((item, index) => (
+                    <div
+                      className="my-order-item"
+                      key={`${item.name}-${index}`}
+                    >
+                      <span>
+                        {item.name} × {item.qty}
+                      </span>
+                      <strong>
+                        {formatMoney(
+                          Number(item.price) * Number(item.qty)
+                        )}
+                      </strong>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="my-order-total">
+                  <span>Total amount</span>
+                  <strong>{formatMoney(order.total)}</strong>
+                </div>
+
+                <div className="my-order-tracking">
+                  <h3>Order progress</h3>
+
+                  {cancelled ? (
+                    <p className="cancelled-message">
+                      This order has been cancelled.
+                    </p>
+                  ) : (
+                    <div className="my-order-progress">
+                      {progressSteps.map((step, index) => (
+                        <div
+                          key={step}
+                          className={`my-order-step ${
+                            currentStep >= index ? 'completed' : ''
+                          }`}
+                        >
+                          <span className="my-order-dot">
+                            {currentStep >= index ? '✓' : index + 1}
+                          </span>
+                          <span className="my-order-step-label">
+                            {step}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {order.area && (
+                  <div className="my-order-location">
+                    📍 Delivery area: {order.area}
+                  </div>
+                )}
+
+                <div className="my-order-footer">
+                  <span>Need to check delivery?</span>
+                  <Link to="/track">Track order ↗</Link>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
+    </main>
+  );
+}
+
 function AccountPage({account,setAccount,logout}){
  const [profile,setProfile]=useState({name:account?.name||'',email:account?.email||'',mobile:account?.mobile||''});const [orders,setOrders]=useState([]);const [message,setMessage]=useState('');const [error,setError]=useState('');const [busy,setBusy]=useState(true);const token=localStorage.getItem('ilaivo-token');
  useEffect(()=>{if(!token){setBusy(false);return}Promise.all([fetch('/api/auth/me',{headers:{Authorization:`Bearer ${token}`}}),fetch('/api/orders/mine',{headers:{Authorization:`Bearer ${token}`}})]).then(async([a,b])=>{const ad=await a.json(),bd=await b.json();if(!a.ok)throw Error(ad.error?.message||'Please log in again');setProfile(ad.data);setAccount(ad.data);if(b.ok)setOrders(bd.data||[])}).catch(e=>setError(e.message)).finally(()=>setBusy(false))},[]);
  async function save(e){e.preventDefault();setError('');setMessage('');try{const r=await fetch('/api/auth/profile',{method:'PATCH',headers:{'Content-Type':'application/json',Authorization:`Bearer ${token}`},body:JSON.stringify({name:profile.name,mobile:profile.mobile})});const d=await r.json();if(!r.ok)throw Error(d.error?.message||'Could not save profile');setProfile(d.data);setAccount(d.data);localStorage.setItem('ilaivo-user',JSON.stringify(d.data));if(d.data.token)localStorage.setItem('ilaivo-token',d.data.token);setMessage('Your profile has been updated.')}catch(e){setError(e.message)}}
  if(!account)return <main className="auth-page"><section className="auth-card"><div className="eyebrow">YOUR ILAIVO ACCOUNT</div><h1>Sign in first<span>.</span></h1><p>Log in to view your profile and order history.</p><Link className="primary full" to="/login">Go to login</Link><div className="auth-switch">New to Ilaivo? <Link to="/signup">Create an account</Link></div></section></main>;
- return <main className="account-page"><div className="eyebrow">YOUR ILAIVO ACCOUNT</div><h1>My account<span>.</span></h1><div className="account-layout"><section className="account-panel"><h2>Profile details</h2>{busy?<p>Loading your profile…</p>:<form className="profile-form" onSubmit={save}><label>Full name<input value={profile.name} onChange={e=>setProfile({...profile,name:e.target.value})} minLength="2" maxLength="70" required/></label><label>Email address<input value={profile.email} disabled/></label><label>Mobile number<input value={profile.mobile} onChange={e=>setProfile({...profile,mobile:e.target.value.replace(/\D/g,'').slice(0,10)})} pattern="[0-9]{10}" required/></label>{error&&<p className="auth-error">{error}</p>}{message&&<p className="profile-success">{message}</p>}<button className="primary" type="submit">Save profile</button></form>}</section><section className="account-panel"><h2>Recent orders</h2>{busy?<p>Loading orders…</p>:orders.length?<div className="account-orders">{orders.map(o=><article className="account-order" key={o.code}><div><b>Order {o.code}</b><small>{new Date(o.createdAt).toLocaleDateString()} · {o.area||'Delivery'}</small><small>{(o.items||[]).map(i=>`${i.name} × ${i.qty}`).join(', ')}</small></div><div><strong>₹{o.total}</strong><span>{o.status}</span></div></article>)}</div>:<p className="muted">No orders found for this account yet.</p>}<Link className="account-order-link" to="/track">Track an order <ArrowUpRight size={15}/></Link></section></div><button className="account-logout" onClick={logout}>Log out</button></main>
+ return <main className="account-page"><div className="eyebrow">YOUR ILAIVO ACCOUNT</div><h1>My account<span>.</span></h1><div className="account-layout"><section className="account-panel"><h2>Profile details</h2>{busy?<p>Loading your profile…</p>:<form className="profile-form" onSubmit={save}><label>Full name<input value={profile.name} onChange={e=>setProfile({...profile,name:e.target.value})} minLength="2" maxLength="70" required/></label><label>Email address<input value={profile.email} disabled/></label><label>Mobile number<input value={profile.mobile} onChange={e=>setProfile({...profile,mobile:e.target.value.replace(/\D/g,'').slice(0,10)})} pattern="[0-9]{10}" required/></label>{error&&<p className="auth-error">{error}</p>}{message&&<p className="profile-success">{message}</p>}<button className="primary" type="submit">Save profile</button></form>}</section><section className="account-panel"><h2>Recent orders</h2>{busy?<p>Loading orders…</p>:orders.length?<div className="account-orders">{orders.map(o=><article className="account-order" key={o.code}><div><b>Order {o.code}</b><small>{new Date(o.createdAt).toLocaleDateString()} · {o.area||'Delivery'}</small><small>{(o.items||[]).map(i=>`${i.name} × ${i.qty}`).join(', ')}</small></div><div><strong>₹{o.total}</strong><span>{o.status}</span></div></article>)}</div>:<p className="muted">No orders found for this account yet.</p>}<div className="account-order-actions">
+  <Link className="account-order-link" to="/my-orders">
+    View all orders <ArrowUpRight size={15}/>
+  </Link>
+
+  <Link className="account-order-link" to="/track">
+    Track an order <ArrowUpRight size={15}/>
+  </Link>
+</div></section></div><button className="account-logout" onClick={logout}>Log out</button></main>
 }
 
 function AuthPage({mode,onAuthenticated}){const signup=mode==='signup';const authLocation=useLocation();const authNavigate=useNavigate();const [form,setForm]=useState({name:'',email:'',mobile:'',password:''});const [error,setError]=useState(''),[busy,setBusy]=useState(false);const update=e=>setForm({...form,[e.target.name]:e.target.value});async function submit(e){e.preventDefault();setError('');setBusy(true);try{const r=await fetch(`/api/auth/${signup?'register':'login'}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(form)});const d=await r.json();if(!r.ok)throw Error(d.error?.message||'Authentication failed');if(signup){authNavigate('/login?registered=1',{replace:true,state:authLocation.state});return}onAuthenticated(d.data)}catch(err){setError(err.message)}finally{setBusy(false)}}return <main className="auth-page"><section className="auth-card"><div className="eyebrow">WELCOME TO ILAIVO</div><h1>{signup?'Create your account':'Welcome back'}<span>.</span></h1><p>{signup?'Join Ilaivo and discover fresh food from nearby kitchens.':'Log in to continue your food journey.'}</p><form onSubmit={submit}>{signup&&<label>Full name<input name="name" value={form.name} onChange={update} minLength="2" maxLength="70" autoComplete="name" required placeholder="Your full name"/></label>}<label>Email address<input type="email" name="email" value={form.email} onChange={update} autoComplete="email" required placeholder="you@example.com"/></label>{signup&&<label>Mobile number<input name="mobile" value={form.mobile} onChange={e=>setForm({...form,mobile:e.target.value.replace(/\D/g,'').slice(0,10)})} inputMode="numeric" pattern="[0-9]{10}" autoComplete="tel" required placeholder="10-digit mobile number"/></label>}<label>Password<input type="password" name="password" value={form.password} onChange={update} minLength="10" maxLength="128" autoComplete={signup?'new-password':'current-password'} required placeholder={signup?'At least 10 characters':'Enter your password'}/></label>{error&&<p className="auth-error" role="alert">{error}</p>}{!signup&&<Link className="auth-back" to="/forgot-password">Forgot password?</Link>}<button className="primary full" disabled={busy}>{busy?'Please wait…':signup?'Create account':'Log in'}</button></form><div className="auth-switch">{signup?'Already have an account?':'New to Ilaivo?'} <Link to={signup?'/login':'/signup'}>{signup?'Log in':'Create an account'}</Link></div><Link className="auth-back" to="/">← Back to kitchens</Link></section></main>}

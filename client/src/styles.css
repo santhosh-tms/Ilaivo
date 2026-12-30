@@ -65,3 +65,113 @@
 .admin-order-actions select{max-width:190px}
 .gps-share{padding:9px 12px;font-size:11px}
 @media(max-width:600px){.tracking-map{height:260px}.tracking-map-head{align-items:flex-start;flex-direction:column}.admin-order{align-items:flex-start}.admin-order-actions{justify-items:start}}
+
+/* Ilaivo navbar alignment correction */
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0;
+  padding-left: 7.2%;
+  padding-right: 7.2%;
+  min-width: 0;
+}
+
+.top > .brand {
+  flex: 0 0 auto;
+  margin-right: clamp(38px, 5vw, 75px);
+}
+
+.top nav {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex: 0 1 auto;
+  gap: clamp(17px, 2.1vw, 30px);
+  white-space: nowrap;
+  margin: 0;
+}
+
+.top nav a {
+  white-space: nowrap;
+}
+
+.auth-nav,
+.account-nav {
+  flex: 0 0 auto;
+  margin-left: auto;
+  margin-right: 18px;
+}
+
+.top .bag {
+  flex: 0 0 auto;
+}
+
+/* Account order links */
+.account-order-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  align-items: center;
+}
+
+.account-order-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 20px;
+  color: #a65e2e;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* Responsive navbar */
+@media (max-width: 1050px) {
+  .top {
+    padding-left: 4%;
+    padding-right: 4%;
+  }
+
+  .top > .brand {
+    margin-right: 25px;
+  }
+
+  .top nav {
+    gap: 14px;
+    font-size: 11px;
+  }
+
+  .auth-nav,
+  .account-nav {
+    margin-right: 10px;
+    gap: 8px;
+  }
+}
+
+@media (max-width: 600px) {
+  .top {
+    height: 64px;
+    padding: 0 5%;
+    justify-content: space-between;
+  }
+
+  .top > .brand {
+    margin-right: 0;
+  }
+
+  .top nav {
+    display: none;
+  }
+
+  .auth-nav,
+  .account-nav {
+    margin-left: auto;
+    margin-right: 8px;
+  }
+
+  .account-order-actions {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+  }
+}
